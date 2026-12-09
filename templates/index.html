@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Меню — Ресторан{% endblock %}
+{% block body %}
+<header class="hero">
+  <h1>Ресторан</h1>
+  <p class="hero-sub">Выберите блюда и закажите прямо с телефона</p>
+</header>
+<nav class="sections-nav">
+  {% for s in sections %}<a href="#sec-{{ s.id }}">{{ s.name }}</a>{% endfor %}
+</nav>
+<main class="wrap">
+{% for s in sections %}
+  <section id="sec-{{ s.id }}">
+    <h2 class="sec-title">{{ s.name }}</h2>
+    <div class="dishes">
+      {% for d in s.dishes %}
+      <article class="dish">
+        <div class="dish-img">
+          {% if d.image %}
+          <img src="{{ url_for('static', filename='images/' ~ d.image) }}" alt="{{ d.name }}" loading="lazy">
+          {% else %}
+          <div class="plate" style="--h: {{ (loop.index * 47) % 360 }}">{{ d.name }}</div>
+          {% endif %}
+        </div>
+        <div class="dish-info">
+          <h3>{{ d.name }}</h3>
+          {% if d.tags %}
+          <div class="tags">
+            {% for t in d.tags.split(',') %}{% if t.strip() in tagmap %}<span class="tag">{{ tagmap[t.strip()] }}</span>{% endif %}{% endfor %}
+          </div>
+          {% endif %}
+          {% if d.description %}<p class="desc">{{ d.description }}</p>{% endif %}
+          <div class="dish-bottom">
+            <span class="meta">{{ d.weight }}</span>
+            <span class="price">{{ d.price }} ₽</span>
+            <button class="add-btn" data-id="{{ d.id }}" data-name="{{ d.name }}" data-price="{{ d.price }}" aria-label="Добавить в корзину">+</button>
+          </div>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}
+</main>
+
+<div id="waiter-overlay" class="overlay" hidden>
+  <div class="modal">
+    <p class="modal-title">Официант уведомлён</p>
+    <p class="modal-text">Скоро к вам подойдут.</p>
+    <button class="btn gold" data-close>Хорошо</button>
+  </div>
+</div>
+
+<div id="cart-overlay" class="overlay" hidden>
+  <div class="modal">
+    <p class="modal-title">Ваш заказ</p>
+    <div id="cart-items"></div>
+    <p id="cart-empty" class="modal-text" hidden>Корзина пуста</p>
+    <div class="field"><label>Номер столика</label><input id="order-table" inputmode="numeric" placeholder="например, 5"></div>
+    <div class="field"><label>Ваше имя (необязательно)</label><input id="order-name" placeholder="Александр"></div>
+    <div class="field"><label>Комментарий (необязательно)</label><input id="order-comment" placeholder="без лука, воду без льда"></div>
+    <div class="row-btns">
+      <button class="btn" data-close>Назад</button>
+      <button class="btn gold" id="send-order">Отправить заказ</button>
+    </div>
+  </div>
+</div>
+
+<div id="thanks-overlay" class="overlay" hidden>
+  <div class="modal">
+    <p class="modal-title">Заказ принят</p>
+    <p class="modal-text">Официант уже передал его на кухню.</p>
+    <button class="btn gold" data-close-clear>Отлично</button>
+  </div>
+</div>
+
+<div id="cartbar" class="cartbar" hidden>
+  <button id="open-cart">Корзина · <span id="cart-count">0</span> · <span id="cart-total">0</span> ₽</button>
+</div>
+<button id="call-waiter" class="call-waiter">Вызвать официанта</button>
+{% endblock %}

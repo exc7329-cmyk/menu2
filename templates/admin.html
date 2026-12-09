@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Админка{% endblock %}
+{% block body %}
+<header class="admin-header">
+  <h1>Админка</h1>
+  <div class="admin-actions">
+    <a class="btn small" href="{{ url_for('admin') }}">Обновить</a>
+    <a class="btn small" href="{{ url_for('logout') }}">Выйти</a>
+  </div>
+</header>
+<nav class="admin-tabs">
+  <button class="tab active" data-tab="tab-menu">Меню</button>
+  <button class="tab" data-tab="tab-orders">Заказы</button>
+  <button class="tab" data-tab="tab-set">Настройки</button>
+</nav>
+<main class="wrap">
+
+<section id="tab-menu" class="tabpane">
+  <form class="inline-form" method="post" action="{{ url_for('section_add') }}">
+    <input name="name" placeholder="Новый раздел (например, Десерты)" required>
+    <button class="btn gold">Добавить раздел</button>
+  </form>
+
+  {% for g in groups %}
+  <div class="card">
+    <div class="card-head">
+      <h2>{{ g.section.name }}</h2>
+      <span class="icon-btns">
+        <form method="post" action="{{ url_for('section_move', sid=g.section.id, direction='up') }}"><button class="icon" title="Выше">&#8593;</button></form>
+        <form method="post" action="{{ url_for('section_move', sid=g.section.id, direction='down') }}"><button class="icon" title="Ниже">&#8595;</button></form>
+        <form class="rename-form" method="post" action="{{ url_for('section_rename', sid=g.section.id) }}"><input name="name" value="{{ g.section.name }}"><button class="icon" title="Переименовать">&#9998;</button></form>
+        <form method="post" action="{{ url_for('section_delete', sid=g.section.id) }}"><button class="icon danger" title="Удалить раздел" onclick="return confirm('Удалить раздел и все его блюда?')">&#10005;</button></form>
+      </span>
+    </div>
+    <ul class="dish-list">
+      {% for d in g.dishes %}
+      <li class="dish-row{{ '' if d.visible else ' muted' }}">
+        <span class="d-name">{{ d.name }}</span>
+        <span class="d-price">{{ d.price }} ₽</span>
+        <span class="icon-btns">
+          <form method="post" action="{{ url_for('dish_move', did=d.id, direction='up') }}"><button class="icon" title="Выше">&#8593;</button></form>
+          <form method="post" action="{{ url_for('dish_move', did=d.id, direction='down') }}"><button class="icon" title="Ниже">&#8595;</button></form>
+          <form method="post" action="{{ url_for('dish_toggle', did=d.id) }}"><button class="icon" title="Скрыть/показать">{{ '&#128065;' if d.visible else '&#128683;' }}</button></form>
+          <a class="icon" title="Редактировать" href="{{ url_for('dish_edit', did=d.id) }}">&#9998;</a>
+          <form method="post" action="{{ url_for('dish_delete', did=d.id) }}"><button class="icon danger" title="Удалить" onclick="return confirm('Удалить блюдо?')">&#10005;</button></form>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    <details class="add-dish">
+      <summary>Добавить блюдо</summary>
+      <form method="post" action="{{ url_for('dish_add') }}" enctype="multipart/form-data" class="dish-form">
+        <input type="hidden" name="section_id" value="{{ g.section.id }}">
+        <input name="name" placeholder="Название" required>
+        <input name="description" placeholder="Состав / описание">
+        <div class="form-row">
+          <input name="price" type="number" min="0" placeholder="Цена, ₽" required>
+          <input name="weight" placeholder="Вес (220 г)">
+        </div>
+        <input name="tags" placeholder="Метки: О, В, БГ (через запятую)">
+        <input name="image" type="file" accept="image/*">
+        <button class="btn gold">Добавить</button>
+      </form>
+    </details>
+  </div>
+  {% endfor %}
+</section>
+
+<section id="tab-orders" class="tabpane" hidden>
+  <h2 class="sec-title">Заказы</h2>
+  {% if orders %}
+  <div class="orders">
+    {% for o in orders %}
+    <div class="card order-card{{ '' if not o.accepted else ' done' }}">
+      <div class="order-head">
+        <span class="order-num">Заказ №{{ o.id }}</span>
+        <span class="order-meta">{{ o.created }}{% if o.table_name %} · столик {{ o.table_name }}{% endif %}{% if o.customer %} · {{ o.customer }}{% endif %}</span>
+      </div>
+      <ul class="order-items">
+        {% for it in o.items_list %}<li>{{ it.name }} × {{ it.qty }} — {{ it.price * it.qty }} ₽</li>{% endfor %}
+      </ul>
+      {% if o.comment %}<p class="order-comment">Комментарий: {{ o.comment }}</p>{% endif %}
+      <div class="order-foot">
+        <span class="order-total">Итого: {{ o.total }} ₽</span>
+        {% if not o.accepted %}
+        <form method="post" action="{{ url_for('accept_order', oid=o.id) }}"><button class="btn small gold">Принять</button></form>
+        {% else %}<span class="accepted">Принят</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="modal-text">Заказов пока нет.</p>
+  {% endif %}
+
+  <h2 class="sec-title">Вызовы официанта</h2>
+  {% if calls %}
+  <ul class="calls">
+    {% for c in calls %}<li class="card call-card">Время: {{ c.created }}{% if c.table_name %} · столик {{ c.table_name }}{% endif %}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="modal-text">Вызовов пока нет.</p>
+  {% endif %}
+</section>
+
+<section id="tab-set" class="tabpane" hidden>
+  <div class="card">
+    <h2 class="sec-title">Сменить пароль</h2>
+    <form class="dish-form" method="post" action="{{ url_for('change_password') }}">
+      <input type="password" name="password" placeholder="Новый пароль (минимум 5 символов)" required>
+      <button class="btn gold">Сохранить</button>
+    </form>
+  </div>
+</section>
+
+</main>
+{% endblock %}

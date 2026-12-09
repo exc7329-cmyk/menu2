@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Редактирование блюда{% endblock %}
+{% block body %}
+<main class="wrap narrow">
+  <h1 class="page-title">Редактирование блюда</h1>
+  <form method="post" enctype="multipart/form-data" class="dish-form card">
+    <input name="name" value="{{ dish.name }}" placeholder="Название" required>
+    <input name="description" value="{{ dish.description }}" placeholder="Состав / описание">
+    <div class="form-row">
+      <input name="price" type="number" min="0" value="{{ dish.price }}" placeholder="Цена, ₽" required>
+      <input name="weight" value="{{ dish.weight }}" placeholder="Вес (220 г)">
+    </div>
+    <input name="tags" value="{{ dish.tags }}" placeholder="Метки: О, В, БГ">
+    <label class="checkbox"><input type="checkbox" name="visible" {{ 'checked' if dish.visible else '' }}> Показывать в меню</label>
+    <label>Раздел
+      <select name="section_id">
+        {% for s in sections %}<option value="{{ s.id }}" {{ 'selected' if s.id == dish.section_id else '' }}>{{ s.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% if dish.image %}
+    <img class="preview" src="{{ url_for('static', filename='images/' ~ dish.image) }}" alt="Фото блюда">
+    <label class="checkbox"><input type="checkbox" name="remove_image"> Удалить фото</label>
+    {% endif %}
+    <input name="image" type="file" accept="image/*">
+    <div class="row-btns">
+      <a class="btn" href="{{ url_for('admin') }}">Отмена</a>
+      <button class="btn gold">Сохранить</button>
+    </div>
+  </form>
+</main>
+{% endblock %}
